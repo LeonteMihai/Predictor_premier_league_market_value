@@ -49,13 +49,19 @@ premier_league_predictor/
 
 Este necesar **Python 3.12 sau mai nou**.
 
-### 1. Intră în folderul proiectului
+### 1. Clonează repository-ul
 
-Deschide PowerShell și rulează:
+Deschide PowerShell și rulează comenzile în folderul în care dorești să păstrezi
+proiectul:
 
 ```powershell
-cd "C:\Users\mollo\Desktop\Proiecte\ML\premier_league_predictor"
+git clone <URL-ul-repository-ului>
+cd premier_league_predictor
 ```
+
+Înlocuiește `<URL-ul-repository-ului>` cu adresa GitHub a proiectului.
+Dacă ai tras repository-ul deja, intră în PowerShell direct în folderul
+`premier_league_predictor` înainte de următorii pași.
 
 ### 2. Creează mediul virtual și instalează dependențele
 
@@ -105,7 +111,6 @@ apasă `Ctrl+C` în terminal.
 Dacă mediul virtual și datasetul au fost create deja:
 
 ```powershell
-cd "C:\Users\mollo\Desktop\Proiecte\ML\premier_league_predictor"
 .\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true
 ```
 

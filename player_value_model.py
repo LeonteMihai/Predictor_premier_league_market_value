@@ -39,6 +39,15 @@ OUTFIELD_NUMERIC_FEATURES = [
     "minutes",
     "goals_per90",
     "assists_per90",
+    "rating",
+    "total_points_per90",
+    "bonus_per90",
+    "bps_per90",
+    "ict_index_per90",
+    "clean_sheets_per_match",
+    "goals_conceded_per_match",
+    "tackles_per90",
+    "clearances_blocks_interceptions_per90",
 ]
 GOALKEEPER_NUMERIC_FEATURES = [
     "age",
@@ -47,6 +56,11 @@ GOALKEEPER_NUMERIC_FEATURES = [
     "saves_per_match",
     "clean_sheets_per_match",
     "goals_conceded_per_match",
+    "goals_conceded_per_match_squared",
+    "rating",
+    "total_points_per90",
+    "bonus_per90",
+    "bps_per90",
 ]
 POSITIONS = {"Atacant", "Mijlocas", "Fundas", "Portar"}
 
@@ -123,10 +137,26 @@ def make_features(
         ]
         features = data[numeric_inputs].copy()
         _validate_numeric_features(features, numeric_inputs)
+        for column in (
+            "rating",
+            "total_points",
+            "bonus",
+            "bps",
+        ):
+            if column in data.columns:
+                features[column] = pd.to_numeric(
+                    data[column], errors="coerce"
+                ).fillna(0)
+            else:
+                features[column] = 0.0
         appearances = features["matches_played"].to_numpy(dtype=float)
         saves = features["saves"].to_numpy(dtype=float)
         clean_sheets = features["clean_sheets"].to_numpy(dtype=float)
         goals_conceded = features["goals_conceded"].to_numpy(dtype=float)
+        minutes = features["minutes"].to_numpy(dtype=float)
+        total_points = features["total_points"].to_numpy(dtype=float)
+        bonus = features["bonus"].to_numpy(dtype=float)
+        bps = features["bps"].to_numpy(dtype=float)
         features["age_squared"] = features["age"] ** 2
         features["saves_per_match"] = np.divide(
             saves,
@@ -146,15 +176,58 @@ def make_features(
             out=np.zeros_like(goals_conceded),
             where=appearances > 0,
         )
+        features["goals_conceded_per_match_squared"] = (
+            features["goals_conceded_per_match"] ** 2
+        )
+        features["total_points_per90"] = np.divide(
+            total_points * 90,
+            minutes,
+            out=np.zeros_like(total_points),
+            where=minutes > 0,
+        )
+        features["bonus_per90"] = np.divide(
+            bonus * 90,
+            minutes,
+            out=np.zeros_like(bonus),
+            where=minutes > 0,
+        )
+        features["bps_per90"] = np.divide(
+            bps * 90,
+            minutes,
+            out=np.zeros_like(bps),
+            where=minutes > 0,
+        )
         return features[GOALKEEPER_NUMERIC_FEATURES]
 
     features = data[["position", "age", "goals", "assists", "minutes"]].copy()
     _validate_numeric_features(
         features, ["age", "goals", "assists", "minutes"]
     )
+    for column in (
+        "rating",
+        "total_points",
+        "bonus",
+        "bps",
+        "ict_index",
+        "matches_played",
+        "clean_sheets",
+        "goals_conceded",
+        "tackles",
+        "clearances_blocks_interceptions",
+    ):
+        if column in data.columns:
+            features[column] = pd.to_numeric(
+                data[column], errors="coerce"
+            ).fillna(0)
+        else:
+            features[column] = 0.0
     minutes = features["minutes"].to_numpy(dtype=float)
     goals = features["goals"].to_numpy(dtype=float)
     assists = features["assists"].to_numpy(dtype=float)
+    total_points = features["total_points"].to_numpy(dtype=float)
+    bonus = features["bonus"].to_numpy(dtype=float)
+    bps = features["bps"].to_numpy(dtype=float)
+    ict_index = features["ict_index"].to_numpy(dtype=float)
     features["age_squared"] = features["age"] ** 2
     features["goals_per90"] = np.divide(
         goals * 90,
@@ -166,6 +239,59 @@ def make_features(
         assists * 90,
         minutes,
         out=np.zeros_like(assists),
+        where=minutes > 0,
+    )
+    features["total_points_per90"] = np.divide(
+        total_points * 90,
+        minutes,
+        out=np.zeros_like(total_points),
+        where=minutes > 0,
+    )
+    features["bonus_per90"] = np.divide(
+        bonus * 90,
+        minutes,
+        out=np.zeros_like(bonus),
+        where=minutes > 0,
+    )
+    features["bps_per90"] = np.divide(
+        bps * 90,
+        minutes,
+        out=np.zeros_like(bps),
+        where=minutes > 0,
+    )
+    features["ict_index_per90"] = np.divide(
+        ict_index * 90,
+        minutes,
+        out=np.zeros_like(ict_index),
+        where=minutes > 0,
+    )
+    appearances = features["matches_played"].to_numpy(dtype=float)
+    clean_sheets = features["clean_sheets"].to_numpy(dtype=float)
+    goals_conceded = features["goals_conceded"].to_numpy(dtype=float)
+    tackles = features["tackles"].to_numpy(dtype=float)
+    clearances = features["clearances_blocks_interceptions"].to_numpy(dtype=float)
+    features["clean_sheets_per_match"] = np.divide(
+        clean_sheets,
+        appearances,
+        out=np.zeros_like(clean_sheets),
+        where=appearances > 0,
+    )
+    features["goals_conceded_per_match"] = np.divide(
+        goals_conceded,
+        appearances,
+        out=np.zeros_like(goals_conceded),
+        where=appearances > 0,
+    )
+    features["tackles_per90"] = np.divide(
+        tackles * 90,
+        minutes,
+        out=np.zeros_like(tackles),
+        where=minutes > 0,
+    )
+    features["clearances_blocks_interceptions_per90"] = np.divide(
+        clearances * 90,
+        minutes,
+        out=np.zeros_like(clearances),
         where=minutes > 0,
     )
     return features[
@@ -295,6 +421,13 @@ def predict_market_value(
     saves: int = 0,
     clean_sheets: int = 0,
     goals_conceded: int = 0,
+    rating: float = 0,
+    total_points: int = 0,
+    bonus: int = 0,
+    bps: int = 0,
+    ict_index: float = 0,
+    tackles: int = 0,
+    clearances_blocks_interceptions: int = 0,
 ) -> float:
     if position == "Portar":
         player = pd.DataFrame(
@@ -306,6 +439,10 @@ def predict_market_value(
                     "saves": saves,
                     "clean_sheets": clean_sheets,
                     "goals_conceded": goals_conceded,
+                    "rating": rating,
+                    "total_points": total_points,
+                    "bonus": bonus,
+                    "bps": bps,
                 }
             ]
         )
@@ -320,6 +457,16 @@ def predict_market_value(
                     "goals": goals,
                     "assists": assists,
                     "minutes": minutes,
+                    "rating": rating,
+                    "total_points": total_points,
+                    "bonus": bonus,
+                    "bps": bps,
+                    "ict_index": ict_index,
+                    "matches_played": matches_played,
+                    "clean_sheets": clean_sheets,
+                    "goals_conceded": goals_conceded,
+                    "tackles": tackles,
+                    "clearances_blocks_interceptions": clearances_blocks_interceptions,
                 }
             ]
         )

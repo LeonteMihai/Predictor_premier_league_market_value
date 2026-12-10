@@ -88,6 +88,32 @@ def test_goalkeeper_rates_are_zero_without_appearances():
     assert features.iloc[0]["clean_sheets_per_match"] == 0
 
 
+def test_defender_features_include_clean_sheets_and_defensive_actions():
+    features = make_features(
+        pd.DataFrame(
+            [
+                {
+                    "position": "Fundas",
+                    "age": 28,
+                    "goals": 2,
+                    "assists": 3,
+                    "minutes": 2700,
+                    "matches_played": 30,
+                    "clean_sheets": 12,
+                    "goals_conceded": 30,
+                    "tackles": 90,
+                    "clearances_blocks_interceptions": 270,
+                }
+            ]
+        )
+    )
+
+    assert features.iloc[0]["clean_sheets_per_match"] == 0.4
+    assert features.iloc[0]["goals_conceded_per_match"] == 1
+    assert features.iloc[0]["tackles_per90"] == 3
+    assert features.iloc[0]["clearances_blocks_interceptions_per90"] == 9
+
+
 def test_merge_keeps_only_players_with_real_stats():
     market_values = pd.DataFrame(
         [

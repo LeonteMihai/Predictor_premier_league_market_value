@@ -69,11 +69,21 @@ def download_match_appearances() -> pd.DataFrame:
         data = download_csv(
             GAMEWEEK_URL.format(gameweek=gameweek), encoding="latin-1"
         )
-        if not {"id", "minutes"}.issubset(data.columns):
+        if not {"element", "minutes"}.issubset(data.columns):
             raise ValueError(
-                f"Fișierul gameweek {gameweek} nu conține id și minutes."
+                f"Fișierul gameweek {gameweek} nu conține element și minutes."
             )
-        gameweeks.append(data[["id", "minutes"]])
+        columns = ["element", "minutes"]
+        for column in (
+            "tackles",
+            "clearances_blocks_interceptions",
+            "recoveries",
+        ):
+            if column in data.columns:
+                columns.append(column)
+        gameweeks.append(
+            data[columns].rename(columns={"element": "id"})
+        )
 
     appearances = pd.concat(gameweeks, ignore_index=True)
     appearances["id"] = pd.to_numeric(appearances["id"], errors="coerce")
@@ -81,12 +91,25 @@ def download_match_appearances() -> pd.DataFrame:
         appearances["minutes"], errors="coerce"
     )
     appearances["played"] = appearances["minutes"].gt(0).astype(int)
-    return (
+    aggregate_columns = ["played"]
+    for column in (
+        "tackles",
+        "clearances_blocks_interceptions",
+        "recoveries",
+    ):
+        if column in appearances.columns:
+            appearances[column] = pd.to_numeric(
+                appearances[column], errors="coerce"
+            ).fillna(0)
+            aggregate_columns.append(column)
+
+    result = (
         appearances.dropna(subset=["id"])
-        .groupby("id", as_index=False)["played"]
+        .groupby("id", as_index=False)[aggregate_columns]
         .sum()
-        .rename(columns={"played": "matches_played"})
     )
+    result = result.rename(columns={"played": "matches_played"})
+    return result
 
 
 def merge_player_data(
@@ -153,6 +176,27 @@ def merge_player_data(
     if stats["player_key"].duplicated().any():
         raise ValueError("Sursa statisticilor conține nume de jucători duplicate.")
 
+    extra_columns = [
+        "points_per_game",
+        "total_points",
+        "bonus",
+        "bps",
+        "ict_index",
+        "influence",
+        "creativity",
+        "threat",
+        "selected_by_percent",
+        "form",
+        "tackles",
+        "clearances_blocks_interceptions",
+        "recoveries",
+        "tackles",
+        "clearances_blocks_interceptions",
+        "recoveries",
+    ]
+    available_extra_columns = [
+        column for column in extra_columns if column in stats.columns
+    ]
     merged = values.merge(
         stats[
             [
@@ -164,6 +208,7 @@ def merge_player_data(
                 "clean_sheets",
                 "goals_conceded",
                 "matches_played",
+                *available_extra_columns,
             ]
         ],
         on="player_key",
@@ -174,26 +219,61 @@ def merge_player_data(
         raise ValueError(
             "Nu s-au putut asocia statisticile cu valorile de piață."
         )
+    merged = merged.loc[:, ~merged.columns.duplicated()]
 
     merged["position_cat"] = pd.to_numeric(
         merged["position_cat"], errors="coerce"
     )
     merged["position"] = merged["position_cat"].map(POSITION_LABELS)
+    rename_columns = {
+        "name": "player",
+        "club": "club",
+        "age": "age",
+        "goals_scored": "goals",
+        "assists": "assists",
+        "minutes": "minutes",
+        "saves": "saves",
+        "clean_sheets": "clean_sheets",
+        "goals_conceded": "goals_conceded",
+        "matches_played": "matches_played",
+        "market_value": "market_value_m_eur",
+        "points_per_game": "rating",
+        "total_points": "total_points",
+        "bonus": "bonus",
+        "bps": "bps",
+        "ict_index": "ict_index",
+        "influence": "influence",
+        "creativity": "creativity",
+        "threat": "threat",
+        "selected_by_percent": "selected_by_percent",
+        "form": "form",
+        "tackles": "tackles",
+        "clearances_blocks_interceptions": "clearances_blocks_interceptions",
+        "recoveries": "recoveries",
+    }
     result = merged.rename(
-        columns={
-            "name": "player",
-            "club": "club",
-            "age": "age",
-            "goals_scored": "goals",
-            "assists": "assists",
-            "minutes": "minutes",
-            "saves": "saves",
-            "clean_sheets": "clean_sheets",
-            "goals_conceded": "goals_conceded",
-            "matches_played": "matches_played",
-            "market_value": "market_value_m_eur",
-        }
-    )[
+        columns=rename_columns
+    )
+    output_extra_columns = [
+        column
+        for column in (
+            "rating",
+            "total_points",
+            "bonus",
+            "bps",
+            "ict_index",
+            "influence",
+            "creativity",
+            "threat",
+            "selected_by_percent",
+            "form",
+            "tackles",
+            "clearances_blocks_interceptions",
+            "recoveries",
+        )
+        if column in result.columns
+    ]
+    result = result[
         [
             "player",
             "club",
@@ -207,19 +287,42 @@ def merge_player_data(
             "goals_conceded",
             "matches_played",
             "market_value_m_eur",
+            *output_extra_columns,
         ]
     ]
-
     numeric_columns = [
         "age",
         "goals",
         "assists",
         "minutes",
         "market_value_m_eur",
+        "rating",
+        "total_points",
+        "bonus",
+        "bps",
+        "ict_index",
+        "influence",
+        "creativity",
+        "threat",
+        "selected_by_percent",
+        "form",
     ]
     for column in numeric_columns:
-        result[column] = pd.to_numeric(result[column], errors="coerce")
-    result = result.dropna(subset=numeric_columns + ["position"])
+        if column in result.columns:
+            result[column] = pd.to_numeric(result[column], errors="coerce")
+    for column in (
+        "tackles",
+        "clearances_blocks_interceptions",
+        "recoveries",
+    ):
+        if column in result.columns:
+            result[column] = pd.to_numeric(
+                result[column], errors="coerce"
+            ).fillna(0)
+    present_numeric_columns = [
+        column for column in numeric_columns if column in result.columns
+    ]
+    result = result.dropna(subset=present_numeric_columns + ["position"])
     result = result[
         (result["age"] > 0)
         & (result["goals"] >= 0)

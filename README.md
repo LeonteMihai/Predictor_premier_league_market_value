@@ -45,37 +45,103 @@ premier_league_predictor/
     └── test_model.py
 ```
 
-## Instalare și rulare (Windows PowerShell)
+## Cum pornești aplicația pe Windows
 
-Este recomandat Python 3.12 sau mai nou. Din folderul
-`ML\premier_league_predictor`:
+Este necesar **Python 3.12 sau mai nou**.
+
+### 1. Intră în folderul proiectului
+
+Deschide PowerShell și rulează:
+
+```powershell
+cd "C:\Users\mollo\Desktop\Proiecte\ML\premier_league_predictor"
+```
+
+### 2. Creează mediul virtual și instalează dependențele
+
+Prima oară sau după clonarea proiectului:
 
 ```powershell
 py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements-dev.txt
-python prepare_dataset.py
-python -m streamlit run app.py
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 ```
 
-Aplicația se deschide la adresa afișată de Streamlit, de regulă
-`http://localhost:8501`. Datasetul necesită conexiune la internet doar la
-prima rulare a `prepare_dataset.py`.
-
-Dacă PowerShell blochează activarea mediului virtual, folosește direct
-executabilul său:
+Dacă dorești să activezi mediul virtual în terminal:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\Activate.ps1
+```
+
+### 3. Generează datasetul local
+
+Datasetul este descărcat din surse externe, deci primul pas necesită
+conexiune la internet:
+
+```powershell
 .\.venv\Scripts\python.exe prepare_dataset.py
-.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+La final va fi creat fișierul `data\premier_league_players.csv`. Acest pas
+nu trebuie repetat decât dacă dorești să actualizezi sau să regenerezi datele.
+
+### 4. Pornește aplicația web
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true
+```
+
+Deschide în browser:
+
+```text
+http://localhost:8501
+```
+
+Terminalul va rămâne ocupat cât timp serverul este pornit. Pentru oprire,
+apasă `Ctrl+C` în terminal.
+
+### Pornire rapidă pentru rulările următoare
+
+Dacă mediul virtual și datasetul au fost create deja:
+
+```powershell
+cd "C:\Users\mollo\Desktop\Proiecte\ML\premier_league_predictor"
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true
+```
+
+## Depanare
+
+### PowerShell blochează activarea mediului virtual
+
+Nu este obligatoriu să activezi mediul virtual. Folosește direct:
+
+```powershell
+.\.venv\Scripts\python.exe
+```
+
+### Portul 8501 este deja folosit
+
+Pornește aplicația pe alt port:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1 --server.port 8502 --server.headless true
+```
+
+Apoi deschide `http://localhost:8502`.
+
+### Aplicația spune că lipsește datasetul
+
+Rulează:
+
+```powershell
+.\.venv\Scripts\python.exe prepare_dataset.py
 ```
 
 ## Pachete
 
 - `pandas` — încărcarea, curățarea și îmbinarea fișierelor CSV.
 - `matplotlib` — graficele de evaluare și graficele individuale.
+- `plotly` — graficele interactive cu informații la hover.
 - `requests` — descărcarea dataseturilor publice.
 - `scikit-learn` — regresie liniară, preprocesare și metrici.
 - `streamlit` — interfața web locală.
@@ -84,11 +150,10 @@ executabilul său:
 Nu este necesară o cheie Gemini sau football-data.org. `matplotlib` și
 `python-dotenv` nu sunt folosite de această versiune.
 
-Evaluarea afișează patru grafice într-o grilă, câte unul pentru fiecare poziție.
-Punctele reprezintă jucătorii din setul de test; linia colorată este regresia
-liniară a predicțiilor pe poziția respectivă, iar linia gri întreruptă indică
-predicția perfectă. Tabelul listează numele jucătorilor reprezentați și valorile
-reale/prezise.
+Evaluarea afișează patru grafice interactive într-o grilă, câte unul pentru
+fiecare poziție. Fiecare grafic conține exact 25 de puncte, iar cursorul
+afișează jucătorul, clubul și coordonatele reale/prezise. Tabelul listează
+setul de test al modelului și valorile reale/prezise.
 
 În secțiunea „Grafic individual”, alege un jucător și apasă butonul.
 Graficul afișează cohorta de test pentru poziția sa, regresia liniară comună
@@ -103,10 +168,18 @@ milioane de euro. Taxa de transfer este o măsură diferită și nu este folosit
 ca țintă sau predictor.
 
 Jucătorii de câmp folosesc poziția (categorică), vârsta și vârsta la pătrat,
-minutele, golurile și assisturile la 90 de minute. Portarii sunt antrenați
-separat cu regresie liniară: vârstă, vârstă², minute, parade pe apariție,
-meciuri fără gol primit pe apariție și goluri primite pe apariție. Pentru
-apariții se numără meciurile în care jucătorul a avut minute jucate.
+minutele, golurile și assisturile la 90 de minute, ratingul FPL mediu
+(`points_per_game`), punctele totale, bonusul, BPS și indicele ICT la 90 de
+minute. Portarii sunt antrenați separat cu regresie liniară: vârstă, vârstă²,
+minute, parade pe apariție, meciuri fără gol primit pe apariție, goluri
+primite pe apariție și termenul pătratic al golurilor primite pe apariție,
+rating, puncte totale, bonus și BPS la 90 de minute. Pentru apariții se
+numără meciurile în care jucătorul a avut minute jucate.
+
+Fundașii pot folosi suplimentar meciuri fără gol primit pe apariție,
+goluri primite pe apariție, tackleuri la 90 de minute și suma
+clearărilor, blocajelor și interceptărilor la 90 de minute. Aceste statistici
+sunt agregate din fișierele etapelelor sezonului 2016/17.
 În formular, selectează poziția `Portar` pentru a introduce aceste statistici.
 
 Ținta este transformată logaritmic pentru a reduce influența valorilor extreme;
@@ -115,8 +188,9 @@ predicțiile de test ale ambelor modele.
 
 Pentru a antrena un model pe alt sezon, pregătește un CSV cu coloanele
 `player`, `club`, `position`, `age`, `goals`, `assists`, `minutes`, `saves`,
-`clean_sheets`, `goals_conceded`, `matches_played` și `market_value_m_eur`,
-apoi înlocuiește fișierul local generat cu datasetul verificat pentru acel sezon.
+`clean_sheets`, `goals_conceded`, `matches_played`, `rating`, `total_points`,
+`bonus`, `bps`, `ict_index` și `market_value_m_eur`, apoi înlocuiește fișierul
+local generat cu datasetul verificat pentru acel sezon.
 
 ## Teste
 

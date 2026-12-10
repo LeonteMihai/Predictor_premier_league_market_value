@@ -18,6 +18,131 @@ DATA_PATH = Path(__file__).resolve().parent / "data" / "premier_league_players.c
 POSITIONS = ["Atacant", "Mijlocas", "Fundas", "Portar"]
 
 
+def render_header() -> None:
+    st.markdown(
+        """
+        <style>
+            .stMainBlockContainer {
+                max-width: 76rem;
+                padding-top: clamp(2.5rem, 5vw, 4.25rem);
+            }
+            .epl-header {
+                position: relative;
+                isolation: isolate;
+                overflow: hidden;
+                background: linear-gradient(110deg, #102d26 12%, #174e3f 100%);
+                color: #f5faf7;
+                border: 1px solid #256452;
+                border-radius: 1rem;
+                padding: clamp(1.5rem, 4.2vw, 3.5rem);
+            }
+            .epl-header .epl-season {
+                color: #b6e3cf;
+                font-size: 0.85rem;
+                font-weight: 650;
+                margin-bottom: 0.85rem;
+            }
+            .epl-header h1 {
+                color: inherit;
+                font-size: clamp(2rem, 4.9vw, 3.55rem);
+                letter-spacing: -0.045em;
+                line-height: 1.06;
+                max-width: 15ch;
+                margin: 0 0 0.9rem;
+                padding: 0;
+            }
+            .epl-header p:last-child {
+                color: #d1e8de;
+                max-width: 45ch;
+                margin: 0;
+            }
+            .epl-pitch {
+                position: absolute;
+                z-index: -1;
+                right: -3rem;
+                top: 50%;
+                width: min(41%, 29rem);
+                aspect-ratio: 1.5;
+                transform: translateY(-50%) rotate(-12deg);
+                border: 1px solid currentColor;
+                color: rgba(209, 250, 229, 0.25);
+                background: linear-gradient(90deg, transparent calc(50% - 0.5px),
+                    currentColor 50%, transparent calc(50% + 0.5px));
+            }
+            .epl-pitch::before, .epl-pitch::after {
+                content: "";
+                position: absolute;
+                top: 50%;
+                transform: translateY(-50%);
+                border: 1px solid currentColor;
+            }
+            .epl-pitch::before {
+                left: 39%;
+                width: 22%;
+                aspect-ratio: 1;
+                border-radius: 50%;
+            }
+            .epl-pitch::after {
+                left: -1px;
+                width: 15%;
+                height: 48%;
+            }
+            .stApp [role="tablist"] {
+                gap: clamp(0.65rem, 2vw, 1.65rem);
+                margin-bottom: 0.4rem;
+            }
+            .stApp [role="tab"][aria-selected="true"] {
+                font-weight: 650;
+                color: inherit;
+                border-bottom-color: #3c9275;
+            }
+            .stApp [data-baseweb="tab-highlight"] { background-color: #278667; }
+            .stApp :is([data-testid="stBaseButton-primary"],
+                       [data-testid="stBaseButton-primaryFormSubmit"]) {
+                background-color: #17684f;
+                border-color: #17684f;
+                color: #fff;
+            }
+            .stApp :is([data-testid="stBaseButton-primary"],
+                       [data-testid="stBaseButton-primaryFormSubmit"]):hover {
+                background-color: #10513c;
+                border-color: #10513c;
+            }
+            .epl-guide {
+                border: 1px solid rgba(72, 143, 116, 0.30);
+                border-top: 3px solid #3c9275;
+                border-radius: 0.8rem;
+                padding: 1.2rem 1.15rem;
+                background: rgba(72, 143, 116, 0.08);
+            }
+            .epl-guide h3 { font-size: 1.1rem; padding: 0; margin: 0 0 0.85rem; }
+            .epl-guide dt { font-weight: 650; margin-bottom: 0.25rem; }
+            .epl-guide dd { margin: 0 0 0.85rem; line-height: 1.5; }
+            .epl-guide dd:last-child { margin-bottom: 0; }
+            .st-key-prediction_result [data-testid="stMetricValue"] {
+                font-weight: 700;
+                letter-spacing: -0.04em;
+            }
+            .st-key-metric_formulas .katex {
+                font-size: clamp(0.9rem, 1.65vw, 1.15rem);
+            }
+            @media (max-width: 740px) {
+                .epl-pitch { display: none; }
+                .epl-header h1 { max-width: 18ch; }
+            }
+        </style>
+        <header class="epl-header">
+            <div class="epl-pitch" aria-hidden="true"></div>
+            <p class="epl-season">Premier League · 2016/17–2017/18</p>
+            <h1>Predictor de valoare de piață</h1>
+            <p>Din statisticile sezonului 2016/17, estimează cota unui jucător
+            și compar-o cu valorile de piață raportate în 2017/18.</p>
+        </header>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def numeric_limits(data: pd.DataFrame, column: str) -> tuple[float, float]:
     if column not in data.columns:
         return 0.0, 0.0
@@ -91,7 +216,7 @@ def draw_position_plotly(
             y=predicted,
             mode="markers",
             name="Jucători",
-            marker={"size": 9, "opacity": 0.75},
+            marker={"size": 9, "color": "#27867a", "opacity": 0.8},
             customdata=np.column_stack([names, clubs]),
             hovertemplate=(
                 "<b>%{customdata[0]}</b><br>"
@@ -111,8 +236,8 @@ def draw_position_plotly(
                 x=line_x,
                 y=slope * line_x + intercept,
                 mode="lines",
-                name="Regresie liniară",
-                line={"color": "darkorange"},
+                name="Tendința predicțiilor",
+                line={"color": "#c47735", "width": 2},
             )
         )
 
@@ -126,7 +251,12 @@ def draw_position_plotly(
                 y=[selected_predicted],
                 mode="markers",
                 name="Jucător selectat",
-                marker={"symbol": "star", "size": 18, "color": "red", "line": {"color": "black", "width": 1}},
+                marker={
+                    "symbol": "star",
+                    "size": 18,
+                    "color": "#bc4a63",
+                    "line": {"color": "white", "width": 1},
+                },
                 hovertemplate=(
                     "<b>%{customdata[0]}</b><br>"
                     "Club: %{customdata[1]}<br>"
@@ -145,16 +275,25 @@ def draw_position_plotly(
             y=[0, upper_bound],
             mode="lines",
             name="Estimare perfectă",
-            line={"color": "gray", "dash": "dash"},
+            line={"color": "#788680", "dash": "dash", "width": 1.5},
         )
     )
     figure.update_layout(
-        title=title,
-        xaxis={"title": "Valoare reală (€ mil.)", "range": [0, upper_bound]},
-        yaxis={"title": "Valoare prezisă (€ mil.)", "range": [0, upper_bound]},
-        legend={"orientation": "h", "y": -0.18},
-        height=420,
-        margin={"l": 55, "r": 20, "t": 55, "b": 55},
+        title={"text": title, "x": 0.03, "xanchor": "left"},
+        xaxis={
+            "title": "Valoare raportată (€ mil.)",
+            "range": [0, upper_bound],
+            "gridcolor": "rgba(113, 143, 130, 0.19)",
+        },
+        yaxis={
+            "title": "Valoare estimată (€ mil.)",
+            "range": [0, upper_bound],
+            "gridcolor": "rgba(113, 143, 130, 0.19)",
+        },
+        legend={"orientation": "h", "y": -0.24, "font": {"size": 11}},
+        hoverlabel={"namelength": -1},
+        height=375,
+        margin={"l": 55, "r": 20, "t": 48, "b": 72},
     )
     return figure
 
@@ -210,46 +349,50 @@ def draw_position_plot(axis, points: pd.DataFrame, selected=None) -> None:
     axis.legend(fontsize="small")
 
 
-def main() -> None:
-    st.set_page_config(page_title="Predictor EPL", page_icon="⚽", layout="wide")
-    st.title("Predictor de valoare de piață — Premier League")
-    st.warning(
-        "Acesta este un model demonstrativ istoric: statisticile sunt din sezonul "
-        "2016/17, iar valorile-țintă sunt cele raportate pentru loturile 2017/18. "
-        "Estimarea nu reprezintă cota actuală a unui jucător."
-    )
-
-    if not DATA_PATH.exists():
-        st.error(
-            "Datasetul real nu există încă. Din folderul proiectului rulează:"
-        )
-        st.code("python prepare_dataset.py", language="powershell")
-        st.stop()
-
-    data = validate_dataset(pd.read_csv(DATA_PATH))
-    model, metrics = train_model(data)
-
+def render_evaluation(data: pd.DataFrame, model: dict, metrics: dict) -> None:
     st.subheader("Evaluare pe date de test")
-    metric_columns = st.columns(4)
-    metric_columns[0].metric("Jucători", f"{len(data)}")
-    metric_columns[1].metric(
-        "MAE (eroare absolută medie)",
-        f"€{metrics['mae']:.2f} mil.",
-    )
-    metric_columns[2].metric(
-        "RMSE (eroare pătratică medie)",
-        f"€{metrics['rmse']:.2f} mil.",
-    )
-    metric_columns[3].metric(
-        "R² (proporția varianței explicate)",
-        f"{metrics['r2']:.3f}",
-    )
     st.caption(
-        f"Împărțire aleatorie reproductibilă: {metrics['train_rows']} jucători "
-        f"pentru antrenare, {metrics['test_rows']} pentru test. R² poate fi "
-        "negativ; acest lucru indică faptul că modelul nu depășește simpla "
-        "predicție bazată pe media testului."
+        f"{metrics['train_rows']} de jucători pentru antrenare și "
+        f"{metrics['test_rows']} pentru test, dintr-un total de {len(data)}."
     )
+    mae, rmse, r2 = st.columns(3)
+    with mae.container(border=True):
+        st.metric("MAE", f"€{metrics['mae']:.2f} mil.")
+        st.caption("Cu cât diferă în medie o estimare de valoarea raportată.")
+    with rmse.container(border=True):
+        st.metric("RMSE", f"€{metrics['rmse']:.2f} mil.")
+        st.caption("O măsură care dă mai multă greutate erorilor mari.")
+    with r2.container(border=True):
+        st.metric("R²", f"{metrics['r2']:.3f}")
+        st.caption("Cât de bine urmărește modelul variația cotelor. 1 este scorul ideal.")
+
+    with st.expander("Cum se calculează MAE, RMSE și R²?"):
+        st.markdown(
+            """
+            **Exemplu cu doi jucători** · valori în milioane de euro
+
+            | Jucător | Cotă raportată | Estimare | Eroare |
+            | :--- | ---: | ---: | ---: |
+            | A | 10 | 12 | +2 |
+            | B | 30 | 24 | −6 |
+            """
+        )
+        mae_example, rmse_example, r2_example = st.container(key="metric_formulas").columns(3)
+        with mae_example:
+            st.markdown("**MAE** · media erorilor absolute")
+            st.latex(r"\frac{|2| + |-6|}{2} = 4\ \text{mil. €}")
+        with rmse_example:
+            st.markdown("**RMSE** · erorile mari cântăresc mai mult")
+            st.latex(r"\sqrt{\frac{2^2 + (-6)^2}{2}} \approx 4{,}47\ \text{mil. €}")
+        with r2_example:
+            st.markdown("**R²** · comparație cu media cotelor")
+            st.latex(r"1 - \frac{2^2 + (-6)^2}{200} = 0{,}80")
+        st.caption(
+            "La R², reperul estimează 20 pentru ambii jucători, adică media cotelor. "
+            "Suma erorilor lui la pătrat este (10 − 20)² + (30 − 20)² = 200. "
+            "R² = 1 înseamnă estimări perfecte, 0 înseamnă același rezultat ca "
+            "reperul, iar sub 0 înseamnă un rezultat mai slab."
+        )
 
     comparison = pd.DataFrame(
         {
@@ -264,35 +407,45 @@ def main() -> None:
         comparison["Valoare prezisă (€ mil.)"]
         - comparison["Valoare reală (€ mil.)"]
     )
-    st.subheader("Valoare reală vs prezisă, pe poziții")
-    plot_columns = st.columns(2)
-    for index, position in enumerate(POSITIONS):
-        points = build_position_plot_points(data, model, position)
-        with plot_columns[index % 2]:
-            st.plotly_chart(
-                draw_position_plotly(points, f"{position} (n={len(points)})"),
-                use_container_width=True,
-                key=f"position-{index}",
-            )
-    st.caption(
-        "Fiecare grafic afișează exact 25 de jucători selectați determinist pe "
-        "intervalul valorilor. Plasează cursorul pe un punct pentru a vedea "
-        "jucătorul, clubul și cele două coordonate."
-    )
-    with st.expander("Lista jucătorilor reprezentați în grafic"):
+    with st.expander("Predicțiile din setul de test"):
         st.dataframe(
             comparison.sort_values("Valoare reală (€ mil.)", ascending=False),
             hide_index=True,
             width="stretch",
         )
 
-    st.subheader("Grafic individual")
+    st.divider()
+    st.subheader("Comparație pe poziții")
+    st.markdown(
+        "Diagonala arată unde estimarea ar fi egală cu valoarea raportată. "
+        "Un punct deasupra ei indică o supraestimare. Linia portocalie arată "
+        "tendința punctelor."
+    )
+    st.caption(
+        "Graficele folosesc modelul antrenat pe toate datele și afișează până la "
+        "25 de jucători pe poziție, de la cote mici la cote mari. "
+        "Ține cursorul pe un punct pentru a vedea jucătorul și valorile sale."
+    )
+    plot_columns = st.columns(2)
+    for index, position in enumerate(POSITIONS):
+        points = build_position_plot_points(data, model, position)
+        with plot_columns[index % 2].container(border=True):
+            st.plotly_chart(
+                draw_position_plotly(points, f"{position} (n={len(points)})"),
+                use_container_width=True,
+                key=f"position-{index}",
+            )
+
+
+def render_player_explorer(data: pd.DataFrame, model: dict) -> None:
+    st.subheader("Explorează un jucător")
+    st.markdown("Compară cota unui jucător din dataset cu estimarea modelului.")
     player_options = (
         data["player"].astype(str) + " — " + data["club"].astype(str)
     ).tolist()
     with st.form("individual_player_chart"):
         selected_option = st.selectbox("Alege jucătorul", player_options)
-        show_individual_chart = st.form_submit_button("Afișează graficul")
+        show_individual_chart = st.form_submit_button("Afișează graficul", type="primary")
 
     if show_individual_chart:
         selected_player = data.loc[
@@ -338,11 +491,13 @@ def main() -> None:
             use_container_width=True,
         )
         st.caption(
-            "Linia este calculată pentru setul de test al poziției. Steaua roșie "
-            "marchează jucătorul selectat, prezis de modelul antrenat pe toate datele."
+            "Steaua marchează jucătorul ales. Celelalte puncte arată estimări "
+            "pentru jucători de pe aceeași poziție, făcute cu modelul antrenat "
+            "pe toate datele."
         )
 
-    st.subheader("Estimează valoarea unui jucător")
+
+def render_prediction_form(data: pd.DataFrame, model: dict) -> None:
     position = st.selectbox("Poziție", POSITIONS)
     age_min, age_max = numeric_limits(data, "age")
     minutes_min, minutes_max = numeric_limits(data, "minutes")
@@ -363,102 +518,78 @@ def main() -> None:
     )
 
     with st.form("player_prediction"):
-        name = st.text_input("Numele jucătorului", placeholder="Ex.: Alex")
-        st.caption(
-            f"Valori admise pentru vârstă: {int(age_min)}–{int(age_max)}"
+        identity_col, age_col = st.columns(2)
+        name = identity_col.text_input("Numele jucătorului (opțional)", placeholder="Ex.: Alex")
+        age = age_col.number_input(
+            "Vârstă", min_value=16, max_value=45, value=25,
+            help=f"În datele istorice, vârstele sunt între {int(age_min)} și {int(age_max)} de ani.",
         )
-        age = st.number_input("Vârstă", min_value=16, max_value=45, value=25)
         if position == "Portar":
             third, fourth, fifth = st.columns(3)
-            third.caption(
-                f"Valori admise: {int(minutes_min)}–{int(minutes_max)} minute"
-            )
             minutes = third.number_input(
-                "Minute jucate", min_value=0, max_value=5000, value=2700, step=90
-            )
-            fourth.caption(
-                f"Valori admise: {int(matches_min)}–{int(matches_max)} meciuri"
+                "Minute jucate", min_value=0, max_value=5000, value=2700, step=90,
+                help=f"Interval observat în date: {int(minutes_min)}–{int(minutes_max)} minute.",
             )
             matches_played = fourth.number_input(
-                "Meciuri jucate", min_value=0, max_value=38, value=30
-            )
-            fifth.caption(
-                f"Valori admise: {int(saves_min)}–{int(saves_max)} parade"
+                "Meciuri jucate", min_value=0, max_value=38, value=30,
+                help=f"Interval observat în date: {int(matches_min)}–{int(matches_max)} meciuri.",
             )
             saves = fifth.number_input(
-                "Parade", min_value=0, max_value=500, value=90
+                "Parade", min_value=0, max_value=500, value=90,
+                help=f"Interval observat în date: {int(saves_min)}–{int(saves_max)} parade.",
             )
             sixth, seventh = st.columns(2)
-            sixth.caption(
-                f"Valori admise: {int(clean_sheets_min)}–{int(clean_sheets_max)} meciuri"
-            )
             clean_sheets = sixth.number_input(
-                "Meciuri fără gol primit", min_value=0, max_value=38, value=10
-            )
-            seventh.caption(
-                f"Valori admise: {int(conceded_min)}–{int(conceded_max)} goluri"
+                "Meciuri fără gol primit", min_value=0, max_value=38, value=10,
+                help=f"Interval observat în date: {int(clean_sheets_min)}–{int(clean_sheets_max)} meciuri.",
             )
             goals_conceded = seventh.number_input(
-                "Goluri primite", min_value=0, max_value=150, value=40
+                "Goluri primite", min_value=0, max_value=150, value=40,
+                help=f"Interval observat în date: {int(conceded_min)}–{int(conceded_max)} goluri.",
             )
             goals = 0
             assists = 0
             tackles = 0
             clearances_blocks_interceptions = 0
         elif position == "Fundas":
+            saves = 0
             third, fourth, fifth = st.columns(3)
-            third.caption(
-                f"Valori admise: {int(goals_min)}–{int(goals_max)} goluri"
-            )
             goals = third.number_input(
-                "Goluri în sezon", min_value=0, max_value=100, value=2
-            )
-            fourth.caption(
-                f"Valori admise: {int(assists_min)}–{int(assists_max)} assisturi"
+                "Goluri în sezon", min_value=0, max_value=100, value=2,
+                help=f"Interval observat în date: {int(goals_min)}–{int(goals_max)} goluri.",
             )
             assists = fourth.number_input(
-                "Assisturi în sezon", min_value=0, max_value=100, value=1
-            )
-            fifth.caption(
-                f"Valori admise: {int(minutes_min)}–{int(minutes_max)} minute"
+                "Assisturi în sezon", min_value=0, max_value=100, value=1,
+                help=f"Interval observat în date: {int(assists_min)}–{int(assists_max)} assisturi.",
             )
             minutes = fifth.number_input(
-                "Minute jucate", min_value=0, max_value=5000, value=2700, step=90
+                "Minute jucate", min_value=0, max_value=5000, value=2700, step=90,
+                help=f"Interval observat în date: {int(minutes_min)}–{int(minutes_max)} minute.",
             )
             sixth, seventh, eighth = st.columns(3)
-            sixth.caption(
-                f"Valori admise: {int(matches_min)}–{int(matches_max)} meciuri"
-            )
             matches_played = sixth.number_input(
-                "Meciuri jucate", min_value=0, max_value=38, value=30
-            )
-            seventh.caption(
-                f"Valori admise: {int(clean_sheets_min)}–{int(clean_sheets_max)} meciuri"
+                "Meciuri jucate", min_value=0, max_value=38, value=30,
+                help=f"Interval observat în date: {int(matches_min)}–{int(matches_max)} meciuri.",
             )
             clean_sheets = seventh.number_input(
-                "Meciuri fără gol primit", min_value=0, max_value=38, value=10
-            )
-            eighth.caption(
-                f"Valori admise: {int(conceded_min)}–{int(conceded_max)} goluri"
+                "Meciuri fără gol primit", min_value=0, max_value=38, value=10,
+                help=f"Interval observat în date: {int(clean_sheets_min)}–{int(clean_sheets_max)} meciuri.",
             )
             goals_conceded = eighth.number_input(
-                "Goluri primite", min_value=0, max_value=150, value=40
+                "Goluri primite", min_value=0, max_value=150, value=40,
+                help=f"Interval observat în date: {int(conceded_min)}–{int(conceded_max)} goluri.",
             )
             ninth, tenth = st.columns(2)
-            ninth.caption(
-                f"Valori admise: {int(tackles_min)}–{int(tackles_max)} tackleuri"
-            )
             tackles = ninth.number_input(
                 "Tackleuri în sezon",
+                help=f"Interval observat în date: {int(tackles_min)}–{int(tackles_max)} tackleuri.",
                 min_value=0,
                 max_value=500,
                 value=int(data["tackles"].median()) if "tackles" in data else 50,
             )
-            tenth.caption(
-                f"Valori admise: {int(clearances_min)}–{int(clearances_max)} acțiuni"
-            )
             clearances_blocks_interceptions = tenth.number_input(
                 "Clearări, blocaje și interceptări",
+                help=f"Interval observat în date: {int(clearances_min)}–{int(clearances_max)} acțiuni.",
                 min_value=0,
                 max_value=1000,
                 value=(
@@ -469,23 +600,17 @@ def main() -> None:
             )
         else:
             third, fourth, fifth = st.columns(3)
-            third.caption(
-                f"Valori admise: {int(goals_min)}–{int(goals_max)} goluri"
-            )
             goals = third.number_input(
-                "Goluri în sezon", min_value=0, max_value=100, value=5
-            )
-            fourth.caption(
-                f"Valori admise: {int(assists_min)}–{int(assists_max)} assisturi"
+                "Goluri în sezon", min_value=0, max_value=100, value=5,
+                help=f"Interval observat în date: {int(goals_min)}–{int(goals_max)} goluri.",
             )
             assists = fourth.number_input(
-                "Assisturi în sezon", min_value=0, max_value=100, value=3
-            )
-            fifth.caption(
-                f"Valori admise: {int(minutes_min)}–{int(minutes_max)} minute"
+                "Assisturi în sezon", min_value=0, max_value=100, value=3,
+                help=f"Interval observat în date: {int(assists_min)}–{int(assists_max)} assisturi.",
             )
             minutes = fifth.number_input(
-                "Minute jucate", min_value=0, max_value=5000, value=1800, step=90
+                "Minute jucate", min_value=0, max_value=5000, value=1800, step=90,
+                help=f"Interval observat în date: {int(minutes_min)}–{int(minutes_max)} minute.",
             )
             matches_played = 0
             saves = 0
@@ -495,12 +620,14 @@ def main() -> None:
             clearances_blocks_interceptions = 0
 
         with st.expander("Statistici suplimentare folosite de model"):
-            rating_col, points_col, bonus_col = st.columns(3)
-            rating_col.caption(
-                f"Valori admise: {rating_min:.1f}–{rating_max:.1f} puncte/meci"
+            st.caption(
+                "FPL înseamnă Fantasy Premier League. Câmpurile din această secțiune "
+                "au valori implicite, pe care le poți înlocui cu cifrele jucătorului."
             )
+            rating_col, points_col, bonus_col = st.columns(3)
             rating = rating_col.number_input(
                 "Rating mediu (puncte FPL pe meci)",
+                help=f"Interval observat în date: {rating_min:.1f}–{rating_max:.1f} puncte/meci.",
                 min_value=0.0,
                 max_value=10.0,
                 value=float(round(float(data["rating"].median()), 1))
@@ -508,22 +635,18 @@ def main() -> None:
                 else 2.0,
                 step=0.1,
             )
-            points_col.caption(
-                f"Valori admise: {int(total_points_min)}–{int(total_points_max)} puncte"
-            )
             total_points = points_col.number_input(
                 "Puncte totale (puncte FPL acumulate în sezon)",
+                help=f"Interval observat în date: {int(total_points_min)}–{int(total_points_max)} puncte.",
                 min_value=0,
                 max_value=500,
                 value=int(data["total_points"].median())
                 if "total_points" in data.columns
                 else 50,
             )
-            bonus_col.caption(
-                f"Valori admise: {int(bonus_min)}–{int(bonus_max)} bonus"
-            )
             bonus = bonus_col.number_input(
                 "Puncte bonus (1–3 acordate celor mai performanți jucători)",
+                help=f"Interval observat în date: {int(bonus_min)}–{int(bonus_max)} bonus.",
                 min_value=0,
                 max_value=100,
                 value=int(data["bonus"].median())
@@ -531,22 +654,18 @@ def main() -> None:
                 else 5,
             )
             bps_col, ict_col = st.columns(2)
-            bps_col.caption(
-                f"Valori admise: {int(bps_min)}–{int(bps_max)} BPS"
-            )
             bps = bps_col.number_input(
                 "Total BPS (Bonus Points System: scor pentru acțiuni)",
+                help=f"Interval observat în date: {int(bps_min)}–{int(bps_max)} BPS.",
                 min_value=0,
                 max_value=5000,
                 value=int(data["bps"].median())
                 if "bps" in data.columns
                 else 500,
             )
-            ict_col.caption(
-                f"Valori admise: {ict_min:.1f}–{ict_max:.1f} ICT"
-            )
             ict_index = ict_col.number_input(
                 "Index ICT (Influence, Creativity & Threat)",
+                help=f"Interval observat în date: {ict_min:.1f}–{ict_max:.1f} ICT.",
                 min_value=0.0,
                 max_value=1000.0,
                 value=float(round(float(data["ict_index"].median()), 1))
@@ -554,7 +673,7 @@ def main() -> None:
                 else 100.0,
                 step=0.1,
             )
-        submitted = st.form_submit_button("Estimează")
+        submitted = st.form_submit_button("Estimează", type="primary")
 
     if submitted:
         value = predict_market_value(
@@ -579,15 +698,109 @@ def main() -> None:
             ),
         )
         label = f"Estimare pentru {name.strip()}" if name.strip() else "Estimare"
-        st.metric(label, f"€{value:.2f} milioane")
+        with st.container(border=True, key="prediction_result"):
+            st.metric(label, f"€{value:.2f} milioane")
+            st.caption("Valoare de piață estimată pentru perioada 2017/18.")
+
+
+def render_methodology() -> None:
+    st.subheader("De la statistici la o cotă estimată")
+    st.markdown(
+        "Modelul învață din două surse istorice. Fiecare jucător asociat în ambele "
+        "surse are statistici din 2016/17 și o valoare de piață raportată pentru "
+        "loturile din 2017/18. Cota este exprimată în milioane de euro."
+    )
+
+    per_ninety, per_match = st.columns(2)
+    with per_ninety.container(border=True):
+        st.markdown("**Statistici la 90 de minute**")
+        st.latex(r"\text{Goluri la 90} = \frac{\text{goluri} \times 90}{\text{minute jucate}}")
+        st.markdown(
+            "Un jucător cu 6 goluri în 900 de minute are **0,6 goluri la 90**. "
+            "Așa poți compara jucători cu timpi de joc diferiți. "
+            "Modelul aplică aceeași idee assisturilor și unor statistici FPL."
+        )
+    with per_match.container(border=True):
+        st.markdown("**Statistici pe apariție**")
+        st.latex(r"\text{Parade pe meci} = \frac{\text{parade}}{\text{meciuri jucate}}")
+        st.markdown(
+            "Un portar cu 60 de parade în 20 de meciuri are **3 parade pe meci**. "
+            "Modelul calculează rate similare pentru golurile primite și pentru "
+            "meciurile fără gol primit."
+        )
+
+    st.markdown(
+        "**Ce intră în model.** Jucătorii de câmp au un model comun, care ține cont "
+        "de poziție. Pentru fundași, intră și date defensive, cum ar fi tackle-urile. "
+        "Portarii au un model separat. Ambele folosesc vârsta și vârsta², pentru ca "
+        "relația dintre vârstă și cotă să poată avea formă de curbă."
+    )
+    with st.expander("Ce face regresia liniară?"):
+        st.markdown(
+            "Regresia învață câtă greutate să dea fiecărei statistici. "
+            "Ea pornește de la o constantă și adună contribuțiile statisticilor, "
+            "fiecare înmulțită cu greutatea învățată."
+        )
+        st.latex(r"s = b + w_1 x_1 + w_2 x_2 + \dots")
+        st.markdown(
+            "În formulă, **x** este o caracteristică prelucrată, **w** este greutatea "
+            "ei, **b** este constanta, iar **s** este scorul prezis. Modelul învață "
+            "pe logaritmul cotei, pentru a reduce diferența de scară dintre cotele "
+            "obișnuite și cele foarte mari. La final, transformă scorul înapoi în "
+            "milioane de euro."
+        )
+        st.latex(r"\text{Cotă estimată} = \max(0, e^{s} - 1)")
 
     st.caption(
-        "Jucătorii de câmp folosesc poziția, vârsta, minutele, golurile/assisturile "
-        "la 90 de minute și statisticile FPL. Fundașii pot include în plus meciuri "
-        "fără gol primit/meci, goluri primite/meci, tackleuri/90 și "
-        "clearări+blocaje+interceptări/90. Portarii au un model separat. "
-        "Taxa de transfer nu este confundată cu valoarea de piață."
+        "Jucătorii de test provin din aceeași perioadă istorică. Evaluarea măsoară "
+        "performanța pe acea perioadă, iar rezultatul din formular se interpretează "
+        "tot în contextul ei."
     )
+
+
+def main() -> None:
+    st.set_page_config(page_title="Predictor EPL", page_icon="⚽", layout="wide")
+    render_header()
+
+    if not DATA_PATH.exists():
+        st.error("Datasetul lipsește. Din folderul proiectului rulează comanda de mai jos.")
+        st.code("python prepare_dataset.py", language="powershell")
+        st.stop()
+
+    data = validate_dataset(pd.read_csv(DATA_PATH))
+    model, metrics = train_model(data)
+
+    estimate, players, evaluation, method = st.tabs(
+        ["Estimează", "Jucători", "Evaluare", "Cum funcționează"]
+    )
+    with estimate:
+        st.subheader("Estimează cota unui jucător")
+        form_column, guide_column = st.columns([2, 1], gap="large")
+        with form_column:
+            render_prediction_form(data, model)
+        with guide_column:
+            st.markdown(
+                """
+                <aside class="epl-guide" aria-labelledby="epl-guide-title">
+                    <h3 id="epl-guide-title">Ghid de estimare</h3>
+                    <dl>
+                        <dt>Ce valori introduci?</dt>
+                        <dd>Totalurile dintr-un singur sezon. Modelul calculează ratele
+                        la 90 de minute sau pe meci, în funcție de statistică.</dd>
+                        <dt>Cum citești rezultatul?</dt>
+                        <dd>Estimarea este în milioane de euro și reflectă piața din
+                        perioada 2017/18.</dd>
+                    </dl>
+                </aside>
+                """,
+                unsafe_allow_html=True,
+            )
+    with players:
+        render_player_explorer(data, model)
+    with evaluation:
+        render_evaluation(data, model, metrics)
+    with method:
+        render_methodology()
 
 
 if __name__ == "__main__":
